@@ -8,17 +8,21 @@ inputs:
     description: 'App to deploy'
     required: true
   vault-pass:
-    descritpion: 'Ansible vault password'
+    description: 'Ansible vault password'
     required: true
 runs:
   using: 'composite'
   steps:
-    - run: |
+    - shell: bash
+      env:
+        INVENTORY: ${{ inputs.inventory }}
+        APP: ${{ inputs.app }}
+        ANSIBLE_VAULT_PASSWD_APPS: ${{ inputs.vault-pass }}
+      run: |
         docker run \
-        --pull always \
-        --rm \
-        -e ANSIBLE_VAULT_PASSWD="${{ inputs.vault-pass }}" \
-        --entrypoint="./deploy.sh" \
-        docker-registry.bimdata.io/bimdata/deployment:latest \
-        "${{ inputs.inventory }}" "${{ inputs.app }}" "deploy" "true"
-      shell: bash
+          --pull always \
+          --rm \
+          -e ANSIBLE_VAULT_PASSWD_APPS \
+          --entrypoint=./deploy.sh \
+          docker-registry.bimdata.io/bimdata/deployment:latest \
+          --env "$INVENTORY" --app "$APP"

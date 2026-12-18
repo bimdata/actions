@@ -7,22 +7,31 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - run: echo ${{ inputs.branch }}
-      shell: bash
     - id: tag
-      run: |
-        if [[ ${{ inputs.branch }} == 'refs/heads/develop' ]]; then
-          echo "tag=staging" >> $GITHUB_ENV
-          echo "rollback_tag=rollback-staging" >> $GITHUB_ENV
-        elif [[ ${{ inputs.branch }} == 'refs/heads/release' ]]; then
-          echo "tag=next" >> $GITHUB_ENV
-          echo "rollback_tag=rollback-next" >> $GITHUB_ENV
-        elif [[ ${{ inputs.branch }} == 'refs/heads/master' ]] || [[ ${{ inputs.branch }} == 'refs/heads/main' ]]; then
-          echo "tag=prod" >> $GITHUB_ENV
-          echo "rollback_tag=rollback-prod" >> $GITHUB_ENV
-        elif [[ ${{ inputs.branch }} == 'refs/heads/feature/github-actions' ]]; then
-          echo "tag=staging" >> $GITHUB_ENV
-        elif [[ ${{ inputs.branch }} == 'refs/heads/on-prem' ]] || [[ ${{ inputs.branch }} == 'refs/heads/on-premises' ]]; then
-          echo "tag=on-premises" >> $GITHUB_ENV
-        fi
       shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        case "$BRANCH" in
+          refs/heads/develop)
+            echo "tag=staging" >> "$GITHUB_ENV"
+            echo "rollback_tag=rollback-staging" >> "$GITHUB_ENV"
+            ;;
+          refs/heads/release)
+            echo "tag=next" >> "$GITHUB_ENV"
+            echo "rollback_tag=rollback-next" >> "$GITHUB_ENV"
+            ;;
+          refs/heads/master | refs/heads/main)
+            echo "tag=prod" >> "$GITHUB_ENV"
+            echo "rollback_tag=rollback-prod" >> "$GITHUB_ENV"
+            ;;
+          refs/heads/feature/github-actions)
+            echo "tag=staging" >> "$GITHUB_ENV"
+            ;;
+          refs/heads/on-prem | refs/heads/on-premises)
+            echo "tag=on-premises" >> "$GITHUB_ENV"
+            ;;
+          *)
+            echo "::warning::No docker tag for branch '$BRANCH', tag is not set."
+            ;;
+        esac
